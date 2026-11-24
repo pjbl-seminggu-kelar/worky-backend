@@ -581,4 +581,44 @@ describe('SessionService - Auto-Abandon & Abandon Endpoint', () => {
     );
     assert.ok(layer, 'Route POST /:id/abandon should be registered in session router');
   });
+
+  it('should have GET /:id registered after GET /history and fetch session with workoutEvents', async () => {
+    const historyIdx = sessionRouter.stack.findIndex(
+      (s: any) => s.route && s.route.path === '/history' && s.route.methods.get
+    );
+    const byIdIdx = sessionRouter.stack.findIndex(
+      (s: any) => s.route && s.route.path === '/:id' && s.route.methods.get
+    );
+
+    assert.ok(historyIdx !== -1, 'GET /history should exist');
+    assert.ok(byIdIdx !== -1, 'GET /:id should exist');
+    assert.ok(byIdIdx > historyIdx, 'GET /:id must be registered after GET /history');
+
+    const originalFindFirst = prisma.workoutSession.findFirst;
+    try {
+      prisma.workoutSession.findFirst = (async ({ where, include }: any) => {
+        if (where.id === 'sess-123' && where.userId === 'user-1') {
+          assert.ok(include.exercise);
+          assert.deepEqual(include.workoutEvents, { orderBy: { startMs: 'asc' } });
+          return {
+            id: 'sess-123',
+            userId: 'user-1',
+            workoutEvents: [{ id: 'ev-1', startMs: 100n }],
+          };
+        }
+        return null;
+      }) as any;
+
+      const session = await SessionService.getSessionById('user-1', 'sess-123');
+      assert.equal(session.id, 'sess-123');
+      assert.equal(session.workoutEvents.length, 1);
+
+      await assert.rejects(
+        () => SessionService.getSessionById('user-1', 'unknown-id'),
+        (err: any) => err.statusCode === 404
+      );
+    } finally {
+      prisma.workoutSession.findFirst = originalFindFirst;
+    }
+  });
 });

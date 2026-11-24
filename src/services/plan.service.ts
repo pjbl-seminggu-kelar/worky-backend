@@ -1,20 +1,9 @@
 // src/services/plan.service.ts
 import { prisma } from '../config/db';
 import { AppError } from '../utils/errors';
+import { normalizeEquipment } from '../utils/equipment';
 import { Exercise, Prisma } from '../app/generated/prisma';
 import { StreakService } from './streak.service';
-
-// 1. Mapping Normalisasi Input Equipment dari Frontend
-const EQUIPMENT_MAP: Record<string, string> = {
-  'Kursi / bangku': 'chair',
-  'Pull-up bar': 'pull_up_bar',
-  'Matras': 'exercise_mat',
-  'Matras latihan': 'exercise_mat',
-  'Tanpa alat': 'none',
-  'chair': 'chair',
-  'pull_up_bar': 'pull_up_bar',
-  'exercise_mat': 'exercise_mat',
-};
 
 // 2. Mapping Distribusi Hari Latihan Dalam Seminggu
 const DAY_SCHEDULES: Record<number, number[]> = {
@@ -41,7 +30,7 @@ export class PlanService {
     const sessionsPerWeek = user.sessionsPerWeek || 3;
     const rawEquipment = (user.equipment as string[]) || [];
 
-    const normalizedEquipment = rawEquipment.map((item) => EQUIPMENT_MAP[item] || item);
+    const normalizedEquipment = normalizeEquipment(rawEquipment);
 
     const allExercises = await prisma.exercise.findMany({ where: { isActive: true } });
     if (allExercises.length === 0) throw new AppError(400, 'Katalog latihan belum tersedia');

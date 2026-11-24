@@ -11,5 +11,6 @@ router.post('/:id/events', SessionController.logEvents);
 router.post('/:id/complete', SessionController.complete);
 router.post('/:id/abandon', SessionController.abandon);
 router.get('/history', SessionController.getHistory);
+router.get('/:id', SessionController.getById);
 
 export default router;

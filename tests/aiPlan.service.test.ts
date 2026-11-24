@@ -168,6 +168,32 @@ describe('AI Workout Plan - Transform Helper', () => {
 });
 
 describe('AI Workout Plan - Gemini AI Client', () => {
+  it('should default to gemini-2.5-flash when model is not provided', async () => {
+    const originalModelEnv = process.env.AI_MODEL;
+    const originalFetch = globalThis.fetch;
+    let requestedUrl = '';
+
+    try {
+      delete process.env.AI_MODEL;
+      globalThis.fetch = async (url) => {
+        requestedUrl = String(url);
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"items": []}' }] } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      };
+
+      const client = new GeminiAIClient({ apiKey: 'mock-key' });
+      await client.callGemini('test prompt');
+      assert.match(requestedUrl, /models\/gemini-2\.5-flash:generateContent/);
+    } finally {
+      if (originalModelEnv !== undefined) process.env.AI_MODEL = originalModelEnv;
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it('should parse content and strip markdown code fences', async () => {
     const originalFetch = globalThis.fetch;
     try {

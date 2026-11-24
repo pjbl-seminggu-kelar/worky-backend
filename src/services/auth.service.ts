@@ -34,6 +34,12 @@ export class AuthService {
       throw new AppError(400, 'Email atau password salah');
     }
 
+    const activePlanCount = await prisma.workoutPlan.count({
+      where: { userId: user.id, status: 'ACTIVE' },
+    });
+    const hasActivePlan = activePlanCount > 0;
+    const hasCompletedOnboarding = hasActivePlan || Boolean(user.age && user.weightKg);
+
     const token = generateToken(user.id);
     return {
       user: {
@@ -43,8 +49,12 @@ export class AuthService {
         experienceLevel: user.experienceLevel,
         age: user.age,
         weightKg: user.weightKg,
+        hasActivePlan,
+        hasCompletedOnboarding,
       },
       token,
+      hasActivePlan,
+      hasCompletedOnboarding,
     };
   }
 }

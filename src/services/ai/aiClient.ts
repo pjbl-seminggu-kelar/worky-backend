@@ -13,7 +13,7 @@ export class GeminiAIClient {
 
   constructor(options: GeminiClientOptions = {}) {
     this.apiKey = options.apiKey || process.env.GOOGLE_API_KEY || '';
-    this.model = options.model || process.env.AI_MODEL || 'gemini-3.5-flash';
+    this.model = options.model || process.env.AI_MODEL || 'gemini-2.5-flash';
     this.timeoutMs = options.timeoutMs || Number(process.env.AI_TIMEOUT_MS) || 20000;
   }
 

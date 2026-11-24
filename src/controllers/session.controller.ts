@@ -54,6 +54,17 @@ export class SessionController {
     }
   }
 
+  static async getById(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.id;
+      const sessionId = req.params.id as string;
+      const session = await SessionService.getSessionById(userId, sessionId);
+      res.status(200).json({ status: 'success', data: session });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async abandon(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const userId = req.user!.id;

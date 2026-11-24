@@ -1,5 +1,6 @@
 import { prisma } from '../config/db';
 import { AppError } from '../utils/errors';
+import { normalizeEquipment } from '../utils/equipment';
 import { StreakService } from './streak.service';
 
 export class UserService {
@@ -86,9 +87,14 @@ export class UserService {
   }
 
   static async updateProfile(userId: string, data: Record<string, any>) {
+    const updateData = { ...data };
+    if (Array.isArray(updateData.equipment)) {
+      updateData.equipment = normalizeEquipment(updateData.equipment);
+    }
+
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data,
+      data: updateData,
       select: {
         id: true,
         email: true,

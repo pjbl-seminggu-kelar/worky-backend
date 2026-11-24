@@ -7,17 +7,7 @@ import { buildWorkoutPlanPrompt, AvailableExerciseInfo } from './ai/aiPrompt';
 import { aiPlanResponseSchema } from './ai/aiSchema';
 import { transformAIPlanItems } from './ai/aiTransform';
 import { PlanService } from './plan.service';
-
-const EQUIPMENT_MAP: Record<string, string> = {
-  'Kursi / bangku': 'chair',
-  'Pull-up bar': 'pull_up_bar',
-  'Matras': 'exercise_mat',
-  'Matras latihan': 'exercise_mat',
-  'Tanpa alat': 'none',
-  chair: 'chair',
-  pull_up_bar: 'pull_up_bar',
-  exercise_mat: 'exercise_mat',
-};
+import { normalizeEquipment } from '../utils/equipment';
 
 export class AIPlanService {
   static async generatePlanFromAI(
@@ -34,7 +24,7 @@ export class AIPlanService {
     const sessionDurationMinutes = user.sessionDurationMinutes || 20;
     const rawEquipment = (user.equipment as string[]) || [];
 
-    const normalizedEquipment = rawEquipment.map((item) => EQUIPMENT_MAP[item] || item);
+    const normalizedEquipment = normalizeEquipment(rawEquipment);
 
     // Ambil katalog latihan yang aktif
     const allExercises = await prisma.exercise.findMany({ where: { isActive: true } });

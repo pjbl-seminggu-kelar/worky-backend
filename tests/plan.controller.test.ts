@@ -172,3 +172,59 @@ describe('PlanController - generatePlan with AI & Fallback', () => {
     }
   });
 });
+
+import { normalizeEquipment } from '../src/utils/equipment';
+import { UserService } from '../src/services/user.service';
+import { AuthService } from '../src/services/auth.service';
+import { prisma } from '../src/config/db';
+import bcrypt from 'bcryptjs';
+
+describe('Phase 1 - Equipment Normalization & Auth Login Onboarding Status', () => {
+  it('should normalize equipment labels and filter out none', async () => {
+    assert.deepEqual(normalizeEquipment(['Matras', 'Kursi / bangku']), ['exercise_mat', 'chair']);
+    assert.deepEqual(normalizeEquipment(['Tanpa alat', 'Pull-up bar']), ['pull_up_bar']);
+    assert.deepEqual(normalizeEquipment(['Tanpa alat']), []);
+
+    const originalUpdate = prisma.user.update;
+    try {
+      let savedEquipment: string[] = [];
+      prisma.user.update = (async ({ data }: any) => {
+        savedEquipment = data.equipment;
+        return { id: 'u1', equipment: data.equipment };
+      }) as any;
+
+      await UserService.updateProfile('u1', { equipment: ['Matras', 'Kursi / bangku'] });
+      assert.deepEqual(savedEquipment, ['exercise_mat', 'chair']);
+    } finally {
+      prisma.user.update = originalUpdate;
+    }
+  });
+
+  it('should return hasActivePlan and hasCompletedOnboarding on login', async () => {
+    const originalFindUnique = prisma.user.findUnique;
+    const originalCount = prisma.workoutPlan.count;
+
+    try {
+      const hash = await bcrypt.hash('secret123', 4);
+      prisma.user.findUnique = (async () => ({
+        id: 'u-login',
+        email: 'test@worky.id',
+        passwordHash: hash,
+        displayName: 'Test User',
+        experienceLevel: 'BEGINNER',
+        age: 22,
+        weightKg: 65,
+      })) as any;
+      prisma.workoutPlan.count = (async () => 1) as any;
+
+      const res = await AuthService.login({ email: 'test@worky.id', password: 'secret123' });
+      assert.equal(res.hasActivePlan, true);
+      assert.equal(res.hasCompletedOnboarding, true);
+      assert.equal(res.user.hasActivePlan, true);
+      assert.equal(res.user.hasCompletedOnboarding, true);
+    } finally {
+      prisma.user.findUnique = originalFindUnique;
+      prisma.workoutPlan.count = originalCount;
+    }
+  });
+});

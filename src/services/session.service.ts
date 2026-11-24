@@ -116,6 +116,22 @@ export class SessionService {
     return sessions;
   }
 
+  static async getSessionById(userId: string, sessionId: string) {
+    const session = await prisma.workoutSession.findFirst({
+      where: { id: sessionId, userId },
+      include: {
+        exercise: { select: { name: true, slug: true, category: true } },
+        workoutEvents: { orderBy: { startMs: 'asc' } },
+      },
+    });
+
+    if (!session) {
+      throw new AppError(404, 'Sesi latihan tidak ditemukan');
+    }
+
+    return session;
+  }
+
   static async abandonSession(userId: string, sessionId: string) {
     const session = await prisma.workoutSession.findFirst({
       where: { id: sessionId, userId },
