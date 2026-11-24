@@ -38,6 +38,7 @@ coverage/
 
 .agents
 skills-lock.json
+docs/
 
 system_user_workflow_worky.md
 prd_worky.md
