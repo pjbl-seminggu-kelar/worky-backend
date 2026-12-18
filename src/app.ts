@@ -20,6 +20,7 @@ import planRoutes from './routes/plan.route'; // RUTE BARU
 };
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
